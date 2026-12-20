@@ -12,9 +12,9 @@ py -3.12 -m venv .venv
 .venv/Scripts/python run.py
 ```
 
-The included environment is already installed on the original machine. The first run on a new machine downloads sentence-transformers/all-MiniLM-L6-v2 and Qwen/Qwen2.5-0.5B-Instruct from Hugging Face. No key or paid API required. With both cached, set `$env:HF_HUB_OFFLINE='1'` to disable downloads. CPU only. Do not load joblib files from untrusted sources.
+The first run on a new machine downloads sentence-transformers/all-MiniLM-L6-v2 and Qwen/Qwen2.5-0.5B-Instruct from Hugging Face. No key or paid API required. With both cached, set `$env:HF_HUB_OFFLINE='1'` to disable downloads. CPU only. Do not load joblib files from untrusted sources.
 
-For individual stages use the same interpreter with src/risk_model.py then src/eda.py (week 1), src/attention.py (week 2), src/rag_index.py (week 3), src/report_generator.py then src/dashboard.py (week 4), then src/portfolio.py and python -m unittest discover. The runner stops on error. The index is regenerated locally; query history appends to outputs/queries.jsonl. Timings include inference, not model loading. The portfolio describes the supplied run.
+For individual stages use the same interpreter with src/risk_model.py then src/eda.py (week 1), src/attention.py (week 2), src/rag_index.py (week 3), src/report_generator.py then src/dashboard.py (week 4), then src/portfolio.py and python -m unittest discover. The runner stops on error. The index is regenerated locally; only timing, match counts and distances are appended to the local, Git-ignored metrics log. Only the selected model is serialized; evaluation reports are retained for all three candidates. Timings include inference, not model loading. The portfolio describes the supplied run.
 
 ## Sources and boundaries
 
@@ -35,7 +35,7 @@ The command returns a source sentence or abstains. Four overlapping windows are 
 
 ## Accuracy optimization
 
-Week 1 now tests 66 model/encoding configurations at nine decision thresholds on the same 25 stratified validation folds (five repeats of five folds). Use the full runner above or run just the search with:
+Week 1 tests 66 model/encoding configurations at nine decision thresholds on the same 25 stratified validation folds (five repeats of five folds). Use the full runner above or run just the search with:
 
 ```powershell
 .venv/Scripts/python src/optimize.py

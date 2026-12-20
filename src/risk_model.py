@@ -1,4 +1,3 @@
-from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
@@ -9,7 +8,8 @@ from sklearn.pipeline import make_pipeline
 import matplotlib.pyplot as plt
 from optimize import preprocess, select
 
-from data_pipeline import FEATURES, HIST, NUM, OUT, TARGET, load_and_clean, split, MissingColumnError
+from data_pipeline import FEATURES, HIST, NUM, OUT, TARGET, load_and_clean, split
+
 
 def train():
     (OUT / 'figures').mkdir(parents=True, exist_ok=True)
@@ -32,7 +32,6 @@ def train():
         model.fit(train_df[FEATURES], train_df[TARGET])
         pred = model.predict(test[FEATURES])
         print(name, 'accuracy', (pred == y).mean(), 'F1', f1_score(y, pred))
-        joblib.dump(model, OUT / f'{name}.joblib')
         (OUT / f'figures/{name}.txt').write_text(classification_report(y, pred, digits=4))
         display = ConfusionMatrixDisplay.from_predictions(y, pred, cmap='Blues')
         display.ax_.set_title(key + ' | held-out records')
@@ -48,7 +47,8 @@ def train():
     print('Selected:', key)
     joblib.dump(model, OUT / 'risk_model.joblib')
     np.savez(OUT / 'roc.npz', y=y, scores=model.predict_proba(test[FEATURES])[:, 1],
-                     ids=test.Patient_ID.to_numpy(dtype=str), winner=key, threshold=best.threshold if selected == 'Optimized' else .5)
+             ids=test.Patient_ID.to_numpy(dtype=str), winner=key,
+             threshold=best.threshold if selected == 'Optimized' else .5)
 
 
 if __name__ == '__main__':

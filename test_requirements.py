@@ -11,7 +11,7 @@ import pandas as pd
 from pydantic import ValidationError
 from attention import encode_sequence, self_attention
 from data_pipeline import FEATURES, HIST, TARGET, load_and_clean, split
-from rag_index import QUESTIONS, open_index, query_guidelines, answer
+from rag_index import QUESTIONS, build_index, open_index, query_guidelines, answer
 from report_generator import generate_report, screen
 from schemas import ClinicalSafetyReport, NOTICE
 
@@ -28,7 +28,7 @@ def valid():
 
 
 class DataTests(unittest.TestCase):
-    def test_imputation_split_and_saved_models(self):
+    def test_imputation_split_and_model_evaluations(self):
         raw = pd.read_csv('data/patient_records.csv', keep_default_na=False, na_values=[''])
         clean = load_and_clean('data/patient_records.csv')
         train, test = split(raw)
@@ -38,9 +38,9 @@ class DataTests(unittest.TestCase):
         for name, fill in [('Biomarker_Level', train.Biomarker_Level.median()),
                            (HIST, train[HIST].mode().iloc[0])]:
             self.assertTrue((clean.loc[raw[name].isna(),name] == fill).all())
+        fitted = joblib.load('outputs/risk_model.joblib')
+        self.assertEqual(len(fitted.predict(test[FEATURES])), 100)
         for model in ['Logistic','Forest','Optimized']:
-            fitted = joblib.load(f'outputs/{model}.joblib')
-            self.assertEqual(len(fitted.predict(test[FEATURES])), 100)
             self.assertIn('precision', Path(f'outputs/figures/{model}.txt').read_text())
             self.assertTrue(Path(f'outputs/figures/{model}.png').is_file())
 
@@ -64,6 +64,9 @@ class RetrievalTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.store = open_index()
+        if not cls.store[1].count():
+            build_index()
+            cls.store = open_index()
 
     def test_persistence_and_overlap(self):
         encoder, db = self.store
@@ -75,6 +78,13 @@ class RetrievalTests(unittest.TestCase):
         for a,b in zip(docs, docs[1:]):
             shared = GUIDE[GUIDE.index(b):GUIDE.index(a)+len(a)]
             self.assertTrue(45 <= len(encoder.tokenizer.tokenize(shared)) <= 55)
+
+    def test_log_excludes_query_and_source_text(self):
+        docs, _ = query_guidelines(self.store, '   ')
+        self.assertEqual(docs, [])
+        entry = json.loads(Path('outputs/retrieval_metrics.jsonl').read_text().splitlines()[-1])
+        self.assertEqual(set(entry), {'seconds', 'matches', 'distances'})
+        self.assertEqual(entry['matches'], 0)
 
     def test_top_matches_and_abstention(self):
         for q, keyword in zip(QUESTIONS, ['30 days','quarantined','pediatric','anaphylaxis','24 hours']):

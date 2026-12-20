@@ -22,6 +22,7 @@ QUESTIONS = [
 
 
 def open_index():
+    OUT.mkdir(exist_ok=True)
     encoder = SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2', device='cpu')
     db = chromadb.PersistentClient(path=str(OUT / 'chroma_store'))
     collection = db.get_or_create_collection('guidelines', embedding_function=None,
@@ -71,18 +72,22 @@ def embed(encoder, texts):
 
 def query_guidelines(vectorstore, question, k=3):
     encoder, collection = vectorstore
+    if not collection.count():
+        raise RuntimeError('Build the index first: python src/rag_index.py')
     if not 1 <= k <= collection.count():
         raise ValueError('k outside collection size')
     start = perf_counter()
-    result = collection.query(query_embeddings=embed(encoder, [question]), n_results=k)
-    docs = result['documents'][0]
-    # Reject weak matches rather than treating the nearest text as evidence.
-    if not question.strip() or result['distances'][0][0] > .74:
-        docs = []
+    docs, distances = [], []
+    if question.strip():
+        result = collection.query(query_embeddings=embed(encoder, [question.strip()]), n_results=k)
+        distances = result['distances'][0]
+        # Reject weak matches rather than treating the nearest text as evidence.
+        if distances[0] <= .74:
+            docs = result['documents'][0]
     elapsed = perf_counter()-start
-    with (OUT/'queries.jsonl').open('a', encoding='utf8') as log:
-        print(json.dumps(dict(question=question, seconds=elapsed, chunks=docs,
-                              distances=result['distances'][0])), file=log)
+    with (OUT/'retrieval_metrics.jsonl').open('a', encoding='utf8') as log:
+        print(json.dumps(dict(seconds=elapsed, matches=len(docs),
+                              distances=distances)), file=log)
     return docs, elapsed
 
 

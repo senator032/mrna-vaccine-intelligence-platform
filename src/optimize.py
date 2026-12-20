@@ -98,7 +98,7 @@ def select(x, y, numbers, history):
 
 
 if __name__ == '__main__':
-    from risk_model import split, FEATURES, NUM, HIST, TARGET
+    from data_pipeline import split, FEATURES, NUM, HIST, TARGET
     train, _ = split(pd.read_csv('data/patient_records.csv', keep_default_na=False, na_values=['']))
     _, best, scores = select(train[FEATURES], train[TARGET], NUM, HIST)
     scores.to_csv('outputs/validation.csv', index=False)

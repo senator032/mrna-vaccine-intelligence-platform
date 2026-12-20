@@ -1,4 +1,4 @@
-﻿.venv/
+.venv/
 .env
 __pycache__/
 *.log
@@ -10,3 +10,10 @@ outputs/chroma_store/
 
 mrna-vip*.zip
 .preview/
+outputs/queries.jsonl
+outputs/retrieval_metrics.jsonl
+outputs/*.joblib
+!outputs/risk_model.joblib
+.pytest_cache/
+.env.*
+!.env.example

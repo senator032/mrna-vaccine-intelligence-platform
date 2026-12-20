@@ -3,8 +3,12 @@ sys.path.insert(0, 'src')
 import unittest
 from unittest.mock import Mock
 from io import StringIO
-from attention import *
-from risk_model import *
+from pathlib import Path
+import joblib
+import numpy as np
+import pandas as pd
+from attention import SEQ, encode_sequence, self_attention
+from data_pipeline import FEATURES, OUT, TARGET, MissingColumnError, load_and_clean, split
 from report_generator import generate_report, ClinicalSafetyReport, NOTICE
 
 
