@@ -1,0 +1,9 @@
+﻿.venv/
+.env
+__pycache__/
+*.log
+*.docx
+* (1).csv
+outputs/chroma_store/
+.cache/
+.ipynb_checkpoints/
