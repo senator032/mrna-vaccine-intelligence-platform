@@ -122,10 +122,10 @@ y=598
 for row in case.strip().splitlines():
     for segment in textwrap.wrap(row, width=83, replace_whitespace=False, subsequent_indent='      '):
         line(56,y,segment,9.5,'Courier')
-        y -= 14
+        y -= 13
 assert y > 325
 heading(302,'What is generated and what is enforced')
-paragraph(277,'Qwen generates the complete JSON token sequence through LangChain. A grammar constrains the simulated result, amount and disclaimer, and offers grounded wording and quotation choices. The model does not independently prescribe or make a clinical decision.')
+paragraph(277,'Qwen sees only model facts and retrieved text. It selects a simulated verdict, supporting facts, a numeric comparison and a quote. The grammar permits a pass or abstention. An independent check can veto a proposal, never turn a refusal into a pass.')
 paragraph(200,'Pydantic checks the raw output. Unsupported statements trigger one retry. A separate guard withholds amounts above the allowed candidate. The course field labeled FDA is a quotation from the teaching guide, not an FDA citation.')
 paragraph(124,'A pass means only that the existing synthetic candidate passed the exercise checks. Zero means withheld. The guide does not establish a universal maximum or real eligibility.',10)
 
@@ -142,7 +142,7 @@ for i,s in enumerate([
     paragraph(393-52*i,s,11,76,470)
 heading(233,'Reproduce locally  /  PowerShell')
 panel(44,139,507,76)
-for i,s in enumerate(['py -3.12 -m venv .venv','.venv/Scripts/python -m pip install -r requirements.txt',
+for i,s in enumerate(['py -3.12 -m venv .venv','.venv/Scripts/python -m pip install -r requirements.lock',
                       '.venv/Scripts/python run.py']):
     line(56,194-i*20,s,10,'Courier')
 paragraph(111,'Run from the project root. The first run downloads MiniLM and Qwen. No paid API is needed. See README.md for offline execution and individual stages.',10)

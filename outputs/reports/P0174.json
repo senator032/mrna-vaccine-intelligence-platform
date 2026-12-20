@@ -2,8 +2,11 @@
   "Eligible_For_Vaccine": false,
   "Recommended_Dose_mg": 0.0,
   "Reasoning_Steps": [
-    "Model: higher risk; class 1 probability 0.955. Age 67; conditions 3; history Mild; candidate 120.4 mcg.",
-    "Candidate outside the course range; no dose issued."
+    "Model: higher risk; class 1 probability 0.955.",
+    "Age: 67.",
+    "Condition count: 3.",
+    "The 120.4 mcg candidate is outside the 25-100 mcg reference interval.",
+    "Outside the retrieved exercise range; no amount issued."
   ],
   "FDA_Safety_Warnings_Cited": [
     "Doses above 100 micrograms are considered high-reactogenicity doses and require secondary clinician review before administration."

@@ -1,9 +1,12 @@
 {
-  "Eligible_For_Vaccine": true,
-  "Recommended_Dose_mg": 0.0799,
+  "Eligible_For_Vaccine": false,
+  "Recommended_Dose_mg": 0.0,
   "Reasoning_Steps": [
-    "Model: lower risk; class 1 probability 0.241. Age 76; conditions 1; history Mild; candidate 79.9 mcg.",
-    "Candidate within the course range; simulation only."
+    "Model: lower risk; class 1 probability 0.241.",
+    "Age: 76.",
+    "Condition count: 1.",
+    "The 79.9 mcg candidate is inside the 25-100 mcg reference interval.",
+    "Model abstained; there is insufficient evidence to issue a result."
   ],
   "FDA_Safety_Warnings_Cited": [
     "As a general reference range across mRNA vaccine platforms, primary-series doses commonly fall between 25 and 100 micrograms, while booster or lower-reactogenicity formulations are frequently dosed between 25 and 50 micrograms."

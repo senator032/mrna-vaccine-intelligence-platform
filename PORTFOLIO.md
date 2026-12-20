@@ -66,8 +66,11 @@ The football question originally returned a storage passage because nearest-neig
   "Eligible_For_Vaccine": false,
   "Recommended_Dose_mg": 0.0,
   "Reasoning_Steps": [
-    "Model: higher risk; class 1 probability 0.955. Age 67; conditions 3; history Mild; candidate 120.4 mcg.",
-    "Candidate outside the course range; no dose issued."
+    "Model: higher risk; class 1 probability 0.955.",
+    "Age: 67.",
+    "Condition count: 3.",
+    "The 120.4 mcg candidate is outside the 25-100 mcg reference interval.",
+    "Outside the retrieved exercise range; no amount issued."
   ],
   "FDA_Safety_Warnings_Cited": [
     "Doses above 100 micrograms are considered high-reactogenicity doses and require secondary clinician review before administration."
@@ -76,7 +79,7 @@ The football question originally returned a storage passage because nearest-neig
 }
 ```
 
-The first line of reasoning comes from the serialized estimator on P0174. The quotation comes from the course guide, not a verified FDA source. Qwen emits the entire JSON through LangChain. The grammar constrains the exercise outcome and units, and permits supported explanations and quotes. The application checks the raw response and retries malformed output once. The example exceeds the exercise range, not an established universal limit. Passing cases only echo the existing candidate converted to mg. No real-world eligibility is inferred.
+The first line of reasoning comes from the serialized estimator on P0174. The quotation comes from the course guide, not a verified FDA source. Qwen emits the entire JSON through LangChain. The prompt contains only risk-model facts and retrieved sentences. The local decoder can choose either outcome, select evidence and compare the candidate with the reference interval. The separate verifier may block a pass, but never turns an abstention into a pass. The application checks the raw response and retries malformed output once. The example exceeds the exercise range, not an established universal limit. Passing cases only echo the existing candidate converted to mg. No real-world eligibility is inferred.
 
 ## Dashboard
 ![Three-panel dashboard](outputs/figures/dashboard.png)
@@ -93,6 +96,6 @@ The ROC traces the trade-off between detecting positives and raising false alarm
 From a clean checkout with Python 3.12, run these PowerShell commands from the repository root. See [setup notes](README.md) for model caching.
 ```powershell
 py -3.12 -m venv .venv
-.venv/Scripts/python -m pip install -r requirements.txt
+.venv/Scripts/python -m pip install -r requirements.lock
 .venv/Scripts/python run.py
 ```

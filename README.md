@@ -8,7 +8,7 @@
 
 ```powershell
 py -3.12 -m venv .venv
-.venv/Scripts/python -m pip install -r requirements.txt
+.venv/Scripts/python -m pip install -r requirements.lock
 .venv/Scripts/python run.py
 ```
 
@@ -20,9 +20,17 @@ For individual stages use the same interpreter with src/risk_model.py then src/e
 
 The supplied CSV is copied intact into data; the reference DOCX paragraphs were exported in order to UTF-8 text. The handout is the specification, not part of the retrieval corpus. Literal “None” means no reaction history. Imputation and scaling use training records only. Identifiers never enter the estimator.
 
-LangChain invokes a local Qwen model to generate all five JSON fields token by token. A grammar enforces the course policy, unit conversion, quoted evidence and allowed explanations. The model chooses grounded phrasing and citations, not independent clinical advice. Pydantic validates the raw result; malformed or unsupported content gets one retry. The field named FDA contains only course material.
+LangChain calls Qwen locally by default. The input contains only classifier facts and retrieved sentences, not the case ID, observed outcome or a precomputed decision. The local decoder chooses the verdict, case facts, verified quantitative comparisons and citation. After generation a separate verifier can withhold a proposal but cannot promote an abstention. Explanations are deliberately constrained rather than free-form medical advice. Pydantic validates the raw result; malformed or unsupported content gets one retry. The field named FDA contains only course material.
 
 The fictional exercise assumes a primary-series range comparison. A pass only echoes the existing candidate in mg (mcg divided by 1,000), never a newly selected dose. The course range is not a universal safety limit. Missing data, missing required evidence, unsupported ages, review flags or higher predicted risk cause deferral. The biomarker has no supplied normal range, so the program does not derive a medical cutoff. Never use these results to make a real decision.
+
+### Providers and reproducibility
+
+The default is local even when an API key exists. For the optional API path, copy .env.example to .env and set MRNA_PROVIDER=openai, OPENAI_MODEL and OPENAI_API_KEY. Keep .env private. Running src/report_generator.py in this mode sends the synthetic feature summaries and course excerpts to the OpenAI Chat Completions API and may incur charges. The same Pydantic checks, evidence checks and one-retry policy apply. The API test mocks HTTP; it does not require a key or network access. Use MRNA_PROVIDER=local for the supplied benchmark and portfolio.
+
+The verifier interprets primary-series intervals, numeric ceilings, strict inequalities, multiple units and common age qualifiers. Ambiguous or weight-dependent caps defer. It is scoped to the teaching document, not arbitrary clinical text. Review the rule tests in tests/test_grounding.py.
+
+requirements.lock pins the Windows x64 Python 3.12 runtime dependency closure. requirements.txt lists direct dependencies. To refresh after updating the environment, run .venv/Scripts/python src/lock_dependencies.py and review the diff. Model weights are downloaded separately. Tests live under tests/ and run with .venv/Scripts/python -m unittest discover -v.
 
 ### Query the course guide
 

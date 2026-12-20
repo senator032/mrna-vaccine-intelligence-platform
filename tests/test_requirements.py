@@ -12,7 +12,7 @@ from pydantic import ValidationError
 from attention import encode_sequence, self_attention
 from data_pipeline import FEATURES, HIST, TARGET, load_and_clean, split
 from rag_index import QUESTIONS, build_index, open_index, query_guidelines, answer
-from report_generator import generate_report, screen
+from report_generator import generate_report, generation_inputs
 from schemas import ClinicalSafetyReport, NOTICE
 
 GUIDE = Path('data/mrna_safety_guidelines.txt').read_text(encoding='utf-8-sig')
@@ -21,9 +21,9 @@ CASE = dict(Age=42, Pre_Existing_Conditions=0, Biomarker_Level=2.0,
 
 
 def valid():
-    ok, amount, risk, reason, quotes = screen('lower', .2, [GUIDE], CASE)
-    return dict(Eligible_For_Vaccine=ok, Recommended_Dose_mg=amount,
-                Reasoning_Steps=[risk, reason], FDA_Safety_Warnings_Cited=quotes[:1],
+    payload, quotes = generation_inputs('lower', .2, [GUIDE], CASE)
+    return dict(Eligible_For_Vaccine=True, Recommended_Dose_mg=.05,
+                Reasoning_Steps=payload['model_output']['facts'][:2], FDA_Safety_Warnings_Cited=quotes[:1],
                 Disclaimer=NOTICE)
 
 
@@ -107,7 +107,7 @@ class ReportTests(unittest.TestCase):
             outcomes.add(report.Eligible_For_Vaccine)
             expected = raw.at[pid, 'Vaccine_Dose_mcg']/1000 if report.Eligible_For_Vaccine else 0
             self.assertAlmostEqual(expected, report.Recommended_Dose_mg)
-            self.assertIn(f"Age {raw.at[pid, 'Age']}", report.Reasoning_Steps[0])
+            self.assertIn('probability', report.Reasoning_Steps[0])
         self.assertEqual(outcomes, {True, False})
 
     def test_schema(self):

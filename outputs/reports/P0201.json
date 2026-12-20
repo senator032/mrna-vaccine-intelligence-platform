@@ -2,8 +2,11 @@
   "Eligible_For_Vaccine": false,
   "Recommended_Dose_mg": 0.0,
   "Reasoning_Steps": [
-    "Model: lower risk; class 1 probability 0.419. Age 42; conditions 1; history Moderate; candidate 51.9 mcg.",
-    "Course check: Prior reaction history triggers review in the exercise."
+    "Model: lower risk; class 1 probability 0.419.",
+    "Age: 42.",
+    "Condition count: 1.",
+    "The 51.9 mcg candidate is inside the 25-100 mcg reference interval.",
+    "The recorded reaction history triggers exercise review."
   ],
   "FDA_Safety_Warnings_Cited": [
     "Prior history of a moderate reaction to an mRNA-based product, even if the reaction has since resolved."
