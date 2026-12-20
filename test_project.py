@@ -1,4 +1,4 @@
-﻿import sys
+import sys
 sys.path.insert(0, 'src')
 import unittest
 from unittest.mock import Mock
@@ -22,6 +22,22 @@ class Tests(unittest.TestCase):
         roc = np.load(OUT/'roc.npz')
         np.testing.assert_array_equal(test.Patient_ID, roc['ids'])
         np.testing.assert_allclose(model.predict_proba(test[FEATURES])[:,1], roc['scores'])
+
+    def test_selection_and_reload(self):
+        validation = pd.read_csv(OUT/'validation.csv')
+        best = validation[validation.qualified].sort_values(['accuracy', 'f1', 'brier'],
+                                      ascending=[False, False, True]).iloc[0]
+        roc = np.load(OUT/'roc.npz')
+        self.assertIn(str(roc['winner']), [best.model, 'Logistic', 'Forest'])
+        self.assertAlmostEqual(float(roc['threshold']), best.threshold if str(roc['winner']) == best.model else .5)
+        raw = pd.read_csv('data/patient_records.csv', keep_default_na=False, na_values=[''])
+        _, test = split(raw)
+        model = joblib.load(OUT/'risk_model.joblib')
+        np.testing.assert_array_equal(model.predict(test[FEATURES]),
+                                      roc['scores'] >= roc['threshold'])
+        np.testing.assert_allclose(model.predict_proba(test[FEATURES])[:, 1], roc['scores'])
+        self.assertNotIn('Patient_ID', model.feature_names_in_)
+        self.assertNotIn(TARGET, model.feature_names_in_)
 
     def test_attention(self):
         with self.assertRaises(ValueError):

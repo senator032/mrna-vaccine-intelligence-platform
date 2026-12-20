@@ -7,3 +7,6 @@ __pycache__/
 outputs/chroma_store/
 .cache/
 .ipynb_checkpoints/
+
+mrna-vip*.zip
+.preview/

@@ -1,4 +1,4 @@
-﻿# mRNA-VIP • engineering portfolio
+# mRNA-VIP • engineering portfolio
 
 **Student project only. Not clinical guidance.**
 
@@ -9,7 +9,7 @@ This local pipeline compares two classifiers on 500 course records, visualizes a
 ```text
 CSV → training-only preprocessing → logistic / forest → held-out scores ─┬→ ROC
                                                                        ↓
-Guide → overlapping text → MiniLM → Chroma → ranked excerpts → FLAN-T5 choice
+Guide → overlapping text → MiniLM → Chroma → ranked excerpts → Qwen JSON
                                                                   ↓
                                                         Pydantic → JSON + MD
 Sequence → embeddings → Q/K/V → attention matrix ──┐
@@ -29,6 +29,12 @@ Logistic regression won on positive-class F1. It found one more positive and pro
 
 ![Logistic confusion matrix](outputs/figures/Logistic.png)
 
+### Optimization follow-up
+
+The [594-row search](outputs/validation.csv) covered 66 configurations and nine thresholds across 25 shared folds. Models included nonlinear kernels, interactions, splines, tree ensembles and probability blends. Validation improved from 73.20% to 74.10% at the accuracy peak, but that model scored 71% on the original benchmark. Its Brier score also rose from 0.1761 to 0.1978 (worse).
+
+Requiring no regression in validation probability error or F1 selected ordered logistic regression (C=0.2, threshold 0.50). It improved validation accuracy to 73.50%, F1 to 0.7227 and Brier to 0.1751. The [challenger](outputs/figures/Optimized.txt) tied the original 72% accuracy and 0.7021 F1. The original remains the default. Repeated folds reuse records, and the benchmark influenced the selection process; neither result proves a gain on unseen data.
+
 ## 2 • Reading the attention map
 ![Attention](outputs/figures/attention_heatmap.png)
 
@@ -39,7 +45,7 @@ For each query, we take its dot product with every key and divide by the square 
 In this run, A, C and U queries give their largest individual weights to A positions, while G favors C. Repeated letters form identical stripes because the model has no position information. Random initialization determines the pattern; no training or experimental evidence supports a biological interpretation. A useful check is to permute the input: the rows and columns move with their letters rather than learning a new relationship.
 
 ## 3 • Evidence retrieval
-Three windows of 447, 448 and 448 MiniLM tokens share 50 tokens at adjacent boundaries. Balancing the windows avoids a very short final fragment. The encoder pools spans of at most 200 tokens to avoid truncation. Chroma ranks the stored vectors by cosine distance. A separate report process reloads the collection without re-embedding the guide.
+LangChain creates four windows of 349, 353, 351 and 346 MiniLM tokens with approximately 50 shared tokens and whole-word boundaries. Balancing the windows avoids a very short final fragment. The encoder pools spans of at most 200 tokens to avoid truncation. Chroma ranks the stored vectors by cosine distance. A separate report process reloads the collection without re-embedding the guide.
 
 [Full queries, top chunks and timings](outputs/retrieval.md)
 
@@ -51,7 +57,7 @@ Three windows of 447, 448 and 448 MiniLM tokens share 50 tokens at adjacent boun
 |Allergy|“Known severe allergic reaction”|
 |Event reporting|“must be documented within 24 hours of occurrence”|
 
-The football question also returned a storage passage. Nearest-neighbor search always has a best match, even when none is relevant. A future version should calibrate a no-match threshold on unrelated questions. With only three windows, top-three retrieval returns the entire guide; the ranking matters more than recall. Overlap preserves context but cuts can still split words.
+The football question originally returned a storage passage because nearest-neighbor search always has a best match. The revised distance filter rejects that question. It still needs evaluation on more unrelated examples. Default retrieval returns three of the four windows.
 
 ## 4 • One validated output
 
@@ -60,8 +66,8 @@ The football question also returned a storage passage. Nearest-neighbor search a
   "Eligible_For_Vaccine": false,
   "Recommended_Dose_mg": 0.0,
   "Reasoning_Steps": [
-    "Model prediction: higher; estimated class 1 probability: 0.955.",
-    "The score and course excerpts cannot establish individual eligibility. No dose issued."
+    "Model: higher risk; class 1 probability 0.955. Age 67; conditions 3; history Mild; candidate 120.4 mcg.",
+    "Candidate outside the course range; no dose issued."
   ],
   "FDA_Safety_Warnings_Cited": [
     "Doses above 100 micrograms are considered high-reactogenicity doses and require secondary clinician review before administration."
@@ -70,7 +76,7 @@ The football question also returned a storage passage. Nearest-neighbor search a
 }
 ```
 
-The first line of reasoning comes from the serialized estimator on P0174. The quotation comes from the course guide, not a verified FDA source. FLAN-T5 ranks allowable quotations through constrained decoding. The application supplies the other fields, checks the complete object, and retries malformed output once. The quoted review trigger is not a claim about this record or an absolute dose limit. No dose is issued, even for a lower score.
+The first line of reasoning comes from the serialized estimator on P0174. The quotation comes from the course guide, not a verified FDA source. Qwen emits the entire JSON through LangChain. The grammar constrains the exercise outcome and units, and permits supported explanations and quotes. The application checks the raw response and retries malformed output once. The example exceeds the exercise range, not an established universal limit. Passing cases only echo the existing candidate converted to mg. No real-world eligibility is inferred.
 
 ## Dashboard
 ![Three-panel dashboard](outputs/figures/dashboard.png)
@@ -78,9 +84,9 @@ The first line of reasoning comes from the serialized estimator on P0174. The qu
 The ROC traces the trade-off between detecting positives and raising false alarms as the cutoff changes. The heatmap uses the saved attention matrix. The bars average five local runs including first-inference overhead, excluding model loading.
 
 ## Limitations and future work
-1. Repeat model selection with stratified cross-validation and evaluate calibration on untouched data before interpreting scores as probabilities.
+1. Repeat the entire selection procedure inside nested cross-validation and evaluate calibration on untouched data before interpreting scores as probabilities.
 2. Compare section-aware retrieval against token windows using annotated questions and abstention tests.
-3. The local generator selects evidence rather than writing an independent explanation. Measure quotation relevance with blinded reviewers and test rejection of unsupported statements.
+3. The generator is limited to grounded wording and evidence choices. Measure quotation relevance with blinded reviewers and test rejection of unsupported statements.
 4. Five latency samples cannot characterize tail behavior. Separate warm-up and measure percentiles over repeated runs.
 
 ## Reproduction
@@ -90,4 +96,3 @@ py -3.12 -m venv .venv
 .venv/Scripts/python -m pip install -r requirements.txt
 .venv/Scripts/python run.py
 ```
-

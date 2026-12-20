@@ -1,8 +1,10 @@
-﻿import os
+import os
 os.environ['ANONYMIZED_TELEMETRY'] = 'False'
 from pathlib import Path
 from time import perf_counter
 import json
+import re
+from langchain_text_splitters.base import Tokenizer, split_text_on_tokens
 import chromadb
 import numpy as np
 from sentence_transformers import SentenceTransformer
@@ -33,11 +35,23 @@ def build_index(path='data/mrna_safety_guidelines.txt'):
     tokenizer = encoder.tokenizer
     tokens = tokenizer(text, add_special_tokens=False, return_offsets_mapping=True,
                        verbose=False)['offset_mapping']
-    # Balanced windows avoid a tiny tail. Preserve original characters for citations.
-    count = int(np.ceil((len(tokens)-50)/450))
-    boundaries = np.linspace(0, len(tokens)-50, count+1, dtype=int)
-    chunks = [text[tokens[a][0]:tokens[b+49][1]] for a, b in zip(boundaries, boundaries[1:])]
-    print('Tokens:', np.diff(boundaries)+50)
+    # LangChain windows over token positions preserve the source casing and punctuation.
+    count = max(1, round((len(tokens)-50)/300))
+    width = int(np.ceil((len(tokens)-50)/count)) + 50
+    def original_span(ids):
+        # Expand partial words at a cut; retain the exact characters for citations.
+        start, end = tokens[ids[0]][0], tokens[ids[-1]][1]
+        while start and text[start-1].isalnum() and text[start].isalnum():
+            start -= 1
+        while end < len(text) and text[end-1].isalnum() and text[end].isalnum():
+            end += 1
+        return text[start:end]
+    splitter = Tokenizer(chunk_overlap=50, tokens_per_chunk=width,
+                         encode=lambda _: list(range(len(tokens))),
+                         decode=original_span)
+    chunks = split_text_on_tokens(text=text, tokenizer=splitter)
+    count = len(chunks)
+    print('Tokens:', [len(tokenizer.encode(c, add_special_tokens=False, verbose=False)) for c in chunks])
     if collection.count():
         collection.delete(ids=collection.get()['ids'])
     collection.add(ids=[str(i) for i in range(count)], documents=chunks,
@@ -61,19 +75,43 @@ def query_guidelines(vectorstore, question, k=3):
         raise ValueError('k outside collection size')
     start = perf_counter()
     result = collection.query(query_embeddings=embed(encoder, [question]), n_results=k)
-    elapsed = perf_counter()-start
     docs = result['documents'][0]
+    # Reject weak matches rather than treating the nearest text as evidence.
+    if not question.strip() or result['distances'][0][0] > .74:
+        docs = []
+    elapsed = perf_counter()-start
     with (OUT/'queries.jsonl').open('a', encoding='utf8') as log:
         print(json.dumps(dict(question=question, seconds=elapsed, chunks=docs,
                               distances=result['distances'][0])), file=log)
     return docs, elapsed
 
 
+def answer(store, question):
+    """Extract a source sentence instead of fabricating an answer."""
+    docs, _ = query_guidelines(store, question)
+    if not docs:
+        return 'No supporting passage.'
+    sentences = list(dict.fromkeys(s.strip() for doc in docs
+        for s in re.split(r'\n|(?<=\.) +', doc) if len(s) > 35 and s.endswith('.')))
+    if not sentences:
+        return 'No supporting passage.'
+    vectors = store[0].encode([question, *sentences], normalize_embeddings=True)
+    scores = vectors[1:] @ vectors[0]
+    return sentences[scores.argmax()] if scores.max() >= .32 else 'No supporting passage.'
+
+
 if __name__ == '__main__':
+    import sys
+    if len(sys.argv) > 1:
+        print(answer(open_index(), ' '.join(sys.argv[1:])))
+        sys.exit()
     store = build_index()
     rows = ['Question | Top result | Seconds', '---|---|---:']
     for question in QUESTIONS:
         docs, elapsed = query_guidelines(store, question)
+        if not docs:
+            rows.append(f'{question} | No supporting passage | {elapsed:.5f}')
+            continue
         rows.append(f'{question} | {docs[0].replace(chr(10), " ")} | {elapsed:.5f}')
         print(question, docs[0][:50])
     (OUT/'retrieval.md').write_text('\n'.join(rows), encoding='utf8')

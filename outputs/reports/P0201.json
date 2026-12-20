@@ -2,11 +2,11 @@
   "Eligible_For_Vaccine": false,
   "Recommended_Dose_mg": 0.0,
   "Reasoning_Steps": [
-    "Model prediction: lower; estimated class 1 probability: 0.419.",
-    "The score and course excerpts cannot establish individual eligibility. No dose issued."
+    "Model: lower risk; class 1 probability 0.419. Age 42; conditions 1; history Moderate; candidate 51.9 mcg.",
+    "Course check: Prior reaction history triggers review in the exercise."
   ],
   "FDA_Safety_Warnings_Cited": [
-    "Doses above 100 micrograms are considered high-reactogenicity doses and require secondary clinician review before administration."
+    "Prior history of a moderate reaction to an mRNA-based product, even if the reaction has since resolved."
   ],
   "Disclaimer": "Student engineering project output — not real clinical guidance."
 }
